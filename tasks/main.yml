@@ -1,0 +1,52 @@
+---
+- name: Install Nginx
+  ansible.builtin.yum:
+    name: nginx
+    state: present
+
+- name: Create LightHouse directory
+  ansible.builtin.file:
+    path: "{{ lighthouse_install_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Download LightHouse archive
+  ansible.builtin.get_url:
+    url: "{{ lighthouse_archive_url }}"
+    dest: "{{ lighthouse_archive_path }}"
+    mode: "0644"
+
+- name: Extract LightHouse static files
+  ansible.builtin.unarchive:
+    src: "{{ lighthouse_archive_path }}"
+    dest: "{{ lighthouse_install_dir }}"
+    remote_src: true
+    extra_opts:
+      - "--strip-components=1"
+    creates: "{{ lighthouse_install_dir }}/index.html"
+  when: not ansible_check_mode
+
+- name: Configure Nginx for LightHouse
+  ansible.builtin.template:
+    src: lighthouse.conf.j2
+    dest: /etc/nginx/conf.d/default.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart Nginx
+  when: not ansible_check_mode
+
+- name: Validate Nginx configuration
+  ansible.builtin.command:
+    cmd: nginx -t
+  changed_when: false
+  when: not ansible_check_mode
+
+- name: Enable and start Nginx
+  ansible.builtin.systemd_service:
+    name: nginx
+    enabled: true
+    state: started
+  when: not ansible_check_mode

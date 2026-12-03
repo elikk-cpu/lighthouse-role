@@ -1,0 +1,7 @@
+---
+- name: Test LightHouse role
+  hosts: localhost
+  gather_facts: false
+
+  roles:
+    - lighthouse
